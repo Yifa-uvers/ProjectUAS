@@ -7,6 +7,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\PrivilegeController;
+use App\Http\Controllers\MasterController;
 
 /*
 |--------------------------------------------------------------------------
@@ -30,3 +31,4 @@ Route::resource('menu', MenuController::class);
 Route::resource('businessunit', BusinessUnitController::class);
 Route::resource('region', RegionController::class);
 Route::resource('privilege', PrivilegeController::class);
+Route::resource('master', MasterController::class);

@@ -8,7 +8,7 @@
     <div class="row mb-4">
         <div class="col-12">
             <div class="alert alert-info" role="alert">
-                <h4 class="alert-heading">Selamat Datang di Dashboard!</h4>
+                <h4 class="alert-heading">Selamat Datang di Dashboard Backend!</h4>
             </div>
         </div>
     </div>

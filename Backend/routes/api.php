@@ -7,6 +7,8 @@ use App\Http\Controllers\API\RegionController;
 use App\Http\Controllers\API\BusinessUnitController;
 use App\Http\Controllers\API\MenuController;
 use App\Http\Controllers\API\PrivilegeController;
+use App\Http\Controllers\API\MasterController;
+use App\Http\Controllers\API\DetailController;
 
 /*
 |--------------------------------------------------------------------------
@@ -37,3 +39,10 @@ Route::resource('menus', MenuController::class);
 
 // Privilege routes
 Route::resource('privileges', PrivilegeController::class);
+
+// Master routes
+Route::resource('masters', MasterController::class);
+
+// Detail routes
+Route::resource('details', DetailController::class);
+Route::get('details/master/{masterId}', [DetailController::class, 'getByMaster']);
