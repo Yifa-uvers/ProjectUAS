@@ -5,16 +5,13 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Detail;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 
 class DetailController extends Controller
 {
     /**
      * Display a listing of the resource.
-     *
-     * @return JsonResponse
      */
-    public function index(): JsonResponse
+    public function index()
     {
         $details = Detail::with('master')->get();
         return response()->json($details);
@@ -22,11 +19,8 @@ class DetailController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     *
-     * @param  Request  $request
-     * @return JsonResponse
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         $request->validate([
             'master_id' => 'required|exists:tbl_master,id',
@@ -41,11 +35,8 @@ class DetailController extends Controller
 
     /**
      * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return JsonResponse
      */
-    public function show($id): JsonResponse
+    public function show($id)
     {
         $detail = Detail::with('master')->findOrFail($id);
         return response()->json($detail);
@@ -53,12 +44,8 @@ class DetailController extends Controller
 
     /**
      * Update the specified resource in storage.
-     *
-     * @param  Request  $request
-     * @param  int  $id
-     * @return JsonResponse
      */
-    public function update(Request $request, $id): JsonResponse
+    public function update(Request $request, $id)
     {
         $request->validate([
             'master_id' => 'sometimes|required|exists:tbl_master,id',
@@ -74,11 +61,8 @@ class DetailController extends Controller
 
     /**
      * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return JsonResponse
      */
-    public function destroy($id): JsonResponse
+    public function destroy($id)
     {
         $detail = Detail::findOrFail($id);
         $detail->delete();
@@ -87,11 +71,8 @@ class DetailController extends Controller
 
     /**
      * Get details by master_id
-     *
-     * @param  int  $masterId
-     * @return JsonResponse
      */
-    public function getByMaster($masterId): JsonResponse
+    public function getByMaster($masterId)
     {
         $details = Detail::where('master_id', $masterId)->get();
         return response()->json($details);

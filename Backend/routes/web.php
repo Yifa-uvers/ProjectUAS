@@ -8,6 +8,8 @@ use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\PrivilegeController;
 use App\Http\Controllers\MasterController;
+use App\Http\Controllers\DetailController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -32,3 +34,5 @@ Route::resource('businessunit', BusinessUnitController::class);
 Route::resource('region', RegionController::class);
 Route::resource('privilege', PrivilegeController::class);
 Route::resource('master', MasterController::class);
+
+

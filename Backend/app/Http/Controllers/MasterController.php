@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Master;
 use App\Models\Detail;
+use App\Models\UserLogin;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class MasterController extends Controller
 {
@@ -14,7 +14,7 @@ class MasterController extends Controller
      */
     public function index()
     {
-        $masters = Master::with(['userLogin', 'details'])->get();
+        $masters = Master::with('details')->orderBy('created_at', 'desc')->get();
         return view('Master.index', compact('masters'));
     }
 
@@ -31,118 +31,156 @@ class MasterController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email|exists:tbl_user_login,email',
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
             'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'details' => 'required|array|min:1',
+            'description' => 'required|string',
+            'details' => 'nullable|array',
             'details.*.item_name' => 'required|string|max:255',
-            'details.*.site' => 'required|in:Batam,Jakarta',
+            'details.*.site' => 'required|string|max:255',
             'details.*.value' => 'required|string|max:255',
+        ], [
+            'email.required' => 'Email is required.',
+            'email.email' => 'Email must be a valid email address.',
         ]);
 
-        DB::beginTransaction();
-        try {
-            // Create Master
-            $master = Master::create([
-                'email' => $request->email,
-                'title' => $request->title,
-                'description' => $request->description,
-            ]);
+        // Check if email exists in UserLogin
+        $userExists = UserLogin::where('email', $validated['email'])->exists();
+        if (!$userExists) {
+            return back()->withErrors([
+                'email' => 'Email tidak ditemukan di database User Login. Silakan gunakan email yang sudah terdaftar.'
+            ])->withInput();
+        }
 
-            // Create Details
-            foreach ($request->details as $detailData) {
+        // Create Master
+        $master = Master::create([
+            'email' => $validated['email'],
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+        ]);
+
+        // Create Details if provided
+        if (isset($validated['details']) && is_array($validated['details'])) {
+            foreach ($validated['details'] as $detail) {
                 Detail::create([
                     'master_id' => $master->id,
-                    'item_name' => $detailData['item_name'],
-                    'site' => $detailData['site'],
-                    'value' => $detailData['value'],
+                    'item_name' => $detail['item_name'],
+                    'site' => $detail['site'],
+                    'value' => $detail['value'],
                 ]);
             }
-
-            DB::commit();
-            return redirect()->route('master.index')->with('success', 'Master data created successfully with ' . count($request->details) . ' detail items');
-        } catch (\Exception $e) {
-            DB::rollback();
-            return redirect()->back()->withInput()->with('error', 'Failed to create master data: ' . $e->getMessage());
         }
+
+        return redirect()->route('master.index')
+            ->with('success', 'Master and Details created successfully!');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show($id)
+    public function show(Master $master)
     {
-        $master = Master::with(['userLogin', 'details'])->findOrFail($id);
+        $master->load('details');
         return view('Master.show', compact('master'));
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($id)
+    public function edit(Master $master)
     {
-        $master = Master::with('details')->findOrFail($id);
+        $master->load('details');
         return view('Master.edit', compact('master'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, Master $master)
     {
-        $request->validate([
-            'email' => 'required|email|exists:tbl_user_login,email',
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
             'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'details' => 'required|array|min:1',
+            'description' => 'required|string',
+            'details' => 'nullable|array',
+            'details.*.id' => 'nullable|exists:tbl_detail,id',
             'details.*.item_name' => 'required|string|max:255',
-            'details.*.site' => 'required|in:Batam,Jakarta',
+            'details.*.site' => 'required|string|max:255',
             'details.*.value' => 'required|string|max:255',
+            'details.*.delete' => 'nullable|boolean',
+        ], [
+            'email.required' => 'Email is required.',
+            'email.email' => 'Email must be a valid email address.',
         ]);
 
-        DB::beginTransaction();
-        try {
-            $master = Master::findOrFail($id);
-            
-            // Update Master
-            $master->update([
-                'email' => $request->email,
-                'title' => $request->title,
-                'description' => $request->description,
-            ]);
-
-            // Delete old details and create new ones
-            $master->details()->delete();
-            
-            foreach ($request->details as $detailData) {
-                Detail::create([
-                    'master_id' => $master->id,
-                    'item_name' => $detailData['item_name'],
-                    'site' => $detailData['site'],
-                    'value' => $detailData['value'],
-                ]);
-            }
-
-            DB::commit();
-            return redirect()->route('master.index')->with('success', 'Master data updated successfully');
-        } catch (\Exception $e) {
-            DB::rollback();
-            return redirect()->back()->withInput()->with('error', 'Failed to update master data: ' . $e->getMessage());
+        // Check if email exists in UserLogin
+        $userExists = UserLogin::where('email', $validated['email'])->exists();
+        if (!$userExists) {
+            return back()->withErrors([
+                'email' => 'Email tidak ditemukan di database User Login. Silakan gunakan email yang sudah terdaftar.'
+            ])->withInput();
         }
+
+        // Update Master
+        $master->update([
+            'email' => $validated['email'],
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+        ]);
+
+        // Process Details
+        if (isset($validated['details']) && is_array($validated['details'])) {
+            $existingDetailIds = [];
+            
+            foreach ($validated['details'] as $detailData) {
+                // Delete detail if marked for deletion
+                if (isset($detailData['delete']) && $detailData['delete']) {
+                    if (isset($detailData['id'])) {
+                        Detail::where('id', $detailData['id'])->where('master_id', $master->id)->delete();
+                    }
+                    continue;
+                }
+
+                // Update existing detail or create new
+                if (isset($detailData['id']) && $detailData['id']) {
+                    $detail = Detail::where('id', $detailData['id'])->where('master_id', $master->id)->first();
+                    if ($detail) {
+                        $detail->update([
+                            'item_name' => $detailData['item_name'],
+                            'site' => $detailData['site'],
+                            'value' => $detailData['value'],
+                        ]);
+                        $existingDetailIds[] = $detail->id;
+                    }
+                } else {
+                    // Create new detail
+                    $newDetail = Detail::create([
+                        'master_id' => $master->id,
+                        'item_name' => $detailData['item_name'],
+                        'site' => $detailData['site'],
+                        'value' => $detailData['value'],
+                    ]);
+                    $existingDetailIds[] = $newDetail->id;
+                }
+            }
+        }
+
+        return redirect()->route('master.index')
+            ->with('success', 'Master and Details updated successfully!');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(Master $master)
     {
-        try {
-            $master = Master::findOrFail($id);
-            $master->delete(); // Details will be deleted automatically due to cascade
-            return redirect()->route('master.index')->with('success', 'Master data deleted successfully');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Failed to delete master data: ' . $e->getMessage());
-        }
+        // Delete all related details first
+        $master->details()->delete();
+        
+        // Delete the master
+        $master->delete();
+
+        return redirect()->route('master.index')
+            ->with('success', 'Master and all related Details deleted successfully!');
     }
 }

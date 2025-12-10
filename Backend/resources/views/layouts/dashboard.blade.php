@@ -69,7 +69,8 @@
         <a href="{{ route('businessunit.index') }}"><i class="fas fa-building"></i> Business Unit Management</a>
         <a href="{{ route('region.index') }}"><i class="fas fa-map-marker-alt"></i> Region Management</a>
         <a href="{{ route('privilege.index') }}"><i class="fas fa-key"></i> Privilege Management</a>
-        <a href="{{ route('master.index') }}"><i class="fas fa-database"></i> Master-Detail Data</a>
+        <a href="{{ route('master.index') }}"><i class="fas fa-database"></i> Master & Detail Data</a>
+        
     </div>
 
     <!-- Main Content -->
